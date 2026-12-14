@@ -81,12 +81,45 @@ function colorOf(sums: Float64Array, least: number, ...halves: number[]) {
 }
 
 /**
+ * The mean brightness of one rectangle of the picture, `across` by `down` from (`x`, `y`), with
+ * its colors added to the sums at `at`.
+ */
+function gather(
+  { width, height, pixels }: ReturnType<typeof prepare>,
+  luminance: Float32Array,
+  x: number,
+  y: number,
+  across: number,
+  down: number,
+  sums: Float64Array,
+  at: number,
+) {
+  const left = Math.floor(x)
+  const top = Math.floor(y)
+  const right = Math.min(width, Math.max(left + 1, Math.floor(x + across)))
+  const bottom = Math.min(height, Math.max(top + 1, Math.floor(y + down)))
+  let light = 0
+  for (let row = top; row < bottom; row++) {
+    for (let column = left; column < right; column++) {
+      const pixel = row * width + column
+      light += luminance[pixel]
+      const solid = pixels[pixel * 4 + 3] / 255
+      sums[at] += pixels[pixel * 4] * solid
+      sums[at + 1] += pixels[pixel * 4 + 1] * solid
+      sums[at + 2] += pixels[pixel * 4 + 2] * solid
+      sums[at + 3] += solid
+      sums[at + 4]++
+    }
+  }
+  return light / Math.max(1, (right - left) * (bottom - top))
+}
+
+/**
  * The picture as a grid of cells: a code point and two `0xrrggbb` colors each, -1 for none.
  */
-export function convert(
-  { width, height, pixels, onDark, onLight }: ReturnType<typeof prepare>,
-  { mode, width: columns, tone, detail, glyphs, invert }: typeof defaults,
-) {
+export function convert(source: ReturnType<typeof prepare>, settings: typeof defaults) {
+  const { width, height, onDark, onLight } = source
+  const { mode, width: columns, tone, detail, glyphs, invert } = settings
   const rows = Math.max(1, Math.round((columns * height) / width / CELL_ASPECT))
   const codes = new Uint32Array(columns * rows)
   const foreground = new Int32Array(columns * rows)
@@ -111,25 +144,8 @@ export function convert(
     for (let region = 0; region < GRID_SIZE; region++) {
       const x0 = cellX + (region % GRID_COLUMNS)
       const y0 = cellY + Math.floor(region / GRID_COLUMNS)
-      const left = Math.floor(x0 * stepX)
-      const top = Math.floor(y0 * stepY)
-      const right = Math.min(width, Math.max(left + 1, Math.floor((x0 + 1) * stepX)))
-      const bottom = Math.min(height, Math.max(top + 1, Math.floor((y0 + 1) * stepY)))
       const half = region < GRID_SIZE / 2 ? 0 : SUMS
-      let light = 0
-      for (let y = top; y < bottom; y++) {
-        for (let x = left; x < right; x++) {
-          const pixel = y * width + x
-          light += luminance[pixel]
-          const solid = pixels[pixel * 4 + 3] / 255
-          halves[half] += pixels[pixel * 4] * solid
-          halves[half + 1] += pixels[pixel * 4 + 1] * solid
-          halves[half + 2] += pixels[pixel * 4 + 2] * solid
-          halves[half + 3] += solid
-          halves[half + 4]++
-        }
-      }
-      const level = light / Math.max(1, (right - left) * (bottom - top))
+      const level = gather(source, luminance, x0 * stepX, y0 * stepY, stepX, stepY, halves, half)
       const value = (invert ? 1 - level : level) ** gamma
       vector[region] = value
       mean += value / GRID_SIZE
