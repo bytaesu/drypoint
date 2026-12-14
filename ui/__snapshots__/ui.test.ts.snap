@@ -1,0 +1,59 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`ui: fits the art to an 80 by 24 window and draws no boxes 1`] = `
+"
+
+
+
+                                     _______
+                                __@@@@@@@@@@@@@_
+                              _@@@@@@@@@@@@@@@@@@@_
+                            _@@@@@@@@@@@@@@@@@@@@@@_
+                           _@@@@@@@@@@@@@@@@@@@@@@@@@_
+                           @@@@@@@@@@@@@@@@@@@@@@@@@@@
+                          <@@@@@@@@@@@@@@@@@@@@@@@@@@@
+                          <@@@@@@@@@@@@@@@@@@@@@@@@@@@
+                          <@@@@@@@@@@@@@@@@@@@@@@@@@@@
+                          /@@@@@@@@@@@@@@@@@@@@@@@@@@]
+                           ]@@@@@@@@@@@@@@@@@@@@@@@@@"
+                            [@@@@@@@@@@@@@@@@@@@@@@@"
+                             /%@@@@@@@@@@@@@@@@@@@#
+                                ]%@@@@@@@@@@@@@#"
+                                  \`[""""""""""\`
+
+
+
+
+  m ascii › w 42   t 0   d 80   g standard   c off   i off
+ ←→ setting  ↑↓ adjust  y copy  e save  ? help                 disc.png · 42×21
+"
+`;
+
+exports[`ui: ? shows the keys and any key puts the art back 1`] = `
+"
+
+  m w t d g c i   change that setting; with shift, the other way
+  ← →  tab        move along the settings
+  ↑ ↓             adjust the one in focus; with shift, five steps
+  backspace       put it back to its default
+  f               fit the width to the window
+  y               copy the art
+  e               save it beside the shell
+  q               quit
+
+
+
+
+
+
+
+
+
+
+
+
+
+  m ascii › w 42   t 0   d 80   g standard   c off   i off
+ ←→ setting  ↑↓ adjust  y copy  e save  ? help                 disc.png · 42×21
+"
+`;
