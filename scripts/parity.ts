@@ -1,7 +1,4 @@
-// The tests run on Bun and the program ships twice, as `node app.ts` and as the native binary.
-// This draws a few pictures and checks that both print the same art for each of them.
-//
-//     bun run build && node scripts/parity.ts
+// The tests run on Bun; this checks that Node and the native binary print the same art.
 import { spawnSync } from "node:child_process"
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"

@@ -1,9 +1,10 @@
 import type { StyleInput } from "tui"
 
-// The terminal owns the palette and the background: the interface is the default text color at
-// three weights, and hue only marks an outcome.
 // Typed as the library's own style, so the native build passes each one along without a copy.
 const style = (input: StyleInput) => input
+
+// The terminal owns the palette: the interface is its text color at three weights, and hue only
+// marks an outcome.
 
 export const STYLES = {
   normal: style({}),
