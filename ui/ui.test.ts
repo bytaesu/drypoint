@@ -237,7 +237,7 @@ test("ui: the save path can be typed over, and escape saves nothing", () => {
 
 test("ui: with no picture it waits for one, and a dropped path opens it", () => {
   const { state, app } = start(80, 24, "")
-  expect(app.screen().join("\n")).toContain("Drop a picture here")
+  expect(screen(app)).toMatchSnapshot()
   expect(app.screen().at(-1)).toContain("o open")
   app.press("y")
   app.press("e")
@@ -300,4 +300,12 @@ test("ui: r puts every setting back and the width back to the window", () => {
     ...defaults,
     width: 42,
   })
+})
+
+test("ui: a short window keeps the words and lets the mark go", () => {
+  const { app } = start(60, 10, "")
+  const shown = app.screen().join("\n")
+  expect(shown).toContain("drypoint")
+  expect(shown).toContain("Drop a picture here")
+  expect(shown).not.toContain("@")
 })

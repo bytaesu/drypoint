@@ -57,3 +57,32 @@ exports[`ui: ? lists every command, typing narrows it and enter runs the one pic
  › type to find a command
 "
 `;
+
+exports[`ui: with no picture it waits for one, and a dropped path opens it 1`] = `
+"
+
+
+
+                                   /////// /
+                                /////////// /
+                               /////////// / / /
+                              ///////////// / /
+                             /////////// / / /   /
+                              /////// / / / /   /
+                             / / / / / /   /   /
+                              / / / / /   /   /
+                                 /   /       /
+                                    /       /
+                                   /       /
+
+                                    drypoint
+
+                Drop a picture here, or press o to type its path
+
+
+
+
+
+ o open  ? commands  q quit
+"
+`;

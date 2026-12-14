@@ -11,6 +11,22 @@ type State = ReturnType<typeof createState>
 // Below this many columns the strip names a setting by its key alone.
 const WIDE = 96
 const HINTS = "←→ setting  ↑↓ adjust  y copy  e save  ? commands"
+// A lit sphere the way a drypoint needle would cut it: one direction of stroke, closer together
+// where the light falls.
+const MARK = [
+  "      /////// /",
+  "   /////////// /",
+  "  /////////// / / /",
+  " ///////////// / /",
+  "/////////// / / /   /",
+  " /////// / / / /   /",
+  "/ / / / / /   /   /",
+  " / / / / /   /   /",
+  "    /   /       /",
+  "       /       /",
+  "      /       /",
+]
+const MARK_COLUMNS = 21
 const KEYS = [
   ["shift", "with a setting's letter, the other way"],
   ["← →  tab", "move along the settings"],
@@ -55,9 +71,15 @@ function drawCentered(frame: Frame, y: number, line: string, style: typeof STYLE
 }
 
 function drawEmpty(frame: Frame, rows: number) {
-  const middle = Math.floor(rows / 2)
-  drawCentered(frame, middle - 1, "Drop a picture here", STYLES.strong)
-  drawCentered(frame, middle, "or press o and type its path", STYLES.muted)
+  const marked = rows >= MARK.length + 6
+  const top = Math.floor((rows - (marked ? MARK.length + 4 : 2)) / 2)
+  const left = Math.floor((frame.rect.columns - MARK_COLUMNS) / 2)
+  if (marked) {
+    for (const [row, line] of MARK.entries()) text(frame, left, top + row, line, STYLES.normal)
+  }
+  const y = marked ? top + MARK.length + 1 : top
+  drawCentered(frame, y, "drypoint", STYLES.strong)
+  drawCentered(frame, y + 2, "Drop a picture here, or press o to type its path", STYLES.muted)
 }
 
 function drawCommands(state: State, frame: Frame, rows: number) {
