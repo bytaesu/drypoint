@@ -6,7 +6,9 @@ import { USAGE } from "./cli/usage.ts"
 import { keys } from "./ui/keys.ts"
 import { adapt, createState, fit, open } from "./ui/state.ts"
 import { view } from "./ui/view.ts"
-import { VERSION } from "./version.ts"
+
+// Stamped at build time with --define; a run from source says "dev".
+const VERSION = process.env.DRYPOINT_VERSION ?? "dev"
 
 // A file's name is its sender's to choose: no control or direction mark in one reaches the
 // terminal as itself, where it could clear the screen or write to the clipboard.
