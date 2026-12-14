@@ -3,10 +3,8 @@ import { runApp } from "tui"
 import { parse } from "./cli/args.ts"
 import { print } from "./cli/print.ts"
 import { USAGE } from "./cli/usage.ts"
-import { prepare } from "./convert/convert.ts"
-import { load } from "./decode/decode.ts"
 import { keys } from "./ui/keys.ts"
-import { createState, fit } from "./ui/state.ts"
+import { createState, fit, open } from "./ui/state.ts"
 import { view } from "./ui/view.ts"
 import { VERSION } from "./version.ts"
 
@@ -32,18 +30,19 @@ async function main() {
     console.log(`drypoint ${VERSION}`)
     return 0
   }
-  if (!options.path) return fail("which picture? try: drypoint photo.jpg", 2)
-
-  // A pipe or a file wants the art itself; only a terminal gets the interface.
   const interactive = process.stdin.isTTY && process.stdout.isTTY
+  // A pipe or a file wants the art itself; only a terminal gets the interface.
   if (options.print || options.output || options.path === "-" || !interactive) {
+    if (!options.path) return fail("which picture? try: drypoint photo.jpg", 2)
     const { error: failure } = print(options.path, options.output, options.force, options.settings)
     return failure ? fail(failure, 1) : 0
   }
 
-  const { bitmap, error: unread } = load(options.path)
-  if (!bitmap) return fail(unread, 1)
-  const state = createState(options.path, prepare(bitmap), options.settings)
+  const state = createState(options.settings)
+  if (options.path) {
+    const { error: unread } = open(state, options.path)
+    if (unread) return fail(unread, 1)
+  }
   const app = runApp({
     view: (frame) => {
       fit(state, frame.rect.columns, frame.rect.rows)
@@ -58,7 +57,7 @@ async function main() {
   const code = await app.done()
   // The screen takes its messages with it, so what was saved is said again where it stays.
   const mark = styleText("green", "✓", { stream: process.stderr })
-  for (const path of state.saved) console.error(`${mark} Saved           ./${plain(path)}`)
+  for (const path of state.saved) console.error(`${mark} Saved           ${plain(path)}`)
   return code
 }
 

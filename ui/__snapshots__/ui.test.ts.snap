@@ -25,35 +25,35 @@ exports[`ui: fits the art to an 80 by 24 window and draws no boxes 1`] = `
 
 
   m ascii › w 42   t 0   d 80   g standard   c off   i off
- ←→ setting  ↑↓ adjust  y copy  e save  ? help                 disc.png · 42×21
+ ←→ setting  ↑↓ adjust  y copy  e save  ? commands             disc.png · 42×21
 "
 `;
 
-exports[`ui: ? shows the keys and any key puts the art back 1`] = `
+exports[`ui: ? lists every command, typing narrows it and enter runs the one picked 1`] = `
 "
 
-  m w t d g c i   change that setting; with shift, the other way
-  ← →  tab        move along the settings
-  ↑ ↓             adjust the one in focus; with shift, five steps
-  backspace       put it back to its default
-  f               fit the width to the window
-  y               copy the art
-  e               save it beside the shell
-  q               quit
+ › o   Open a picture
+   y   Copy the art
+   e   Save the art
+   m   Change mode
+   w   Change width
+   t   Change tone
+   d   Change detail
+   g   Change glyphs
+   c   Change color
+   i   Change invert
+   f   Fit the width to the window
+   r   Reset every setting
+   q   Quit
+
+   shift        with a setting's letter, the other way
+   ← →  tab     move along the settings
+   ↑ ↓          adjust the one in focus; with shift, five steps
+   backspace    put it back to its default
+   h j k l      move over art larger than the window
 
 
 
-
-
-
-
-
-
-
-
-
-
-  m ascii › w 42   t 0   d 80   g standard   c off   i off
- ←→ setting  ↑↓ adjust  y copy  e save  ? help                 disc.png · 42×21
+ › type to find a command
 "
 `;

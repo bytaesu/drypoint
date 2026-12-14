@@ -1,39 +1,22 @@
-import { existsSync } from "node:fs"
-import type { Frame, Key } from "tui"
-import { isColored } from "../convert/convert.ts"
-import { toAnsi } from "../export/ansi.ts"
-import { artOf, writeArt } from "../export/art.ts"
-import { toText } from "../export/text.ts"
-import { adjust, type createState, FIELDS, reset, savePath, say } from "./state.ts"
+import { type Frame, type Key, matchesShortcut } from "tui"
+import { COMMANDS, write } from "./commands.ts"
+import { pathOf } from "./path.ts"
+import { adjust, ask, type createState, FIELDS, open, reset, say } from "./state.ts"
 
 type State = ReturnType<typeof createState>
 
-function copy(state: State, frame: Frame) {
-  const { grid, settings } = state
-  // Color codes paste as noise, so only blocks, which are nothing without them, keep theirs.
-  frame.copy(settings.mode === "blocks" ? toAnsi(grid) : toText(grid))
-  say(state, `Copied  ${grid.columns}×${grid.rows}`, frame.time)
-}
-
-function write(state: State, frame: Frame, path: string) {
-  const { error } = writeArt(path, artOf(state.grid, state.settings))
-  if (error) return say(state, error, frame.time, true)
-  if (!state.saved.includes(path)) state.saved.push(path)
-  say(state, `Saved  ./${path}`, frame.time)
-}
-
-function save(state: State, frame: Frame) {
-  const path = savePath(state, isColored(state.settings))
-  // A file this session wrote is its own to replace; any other one is asked about first.
-  if (existsSync(path) && !state.saved.includes(path)) {
-    state.asking = path
-    return
-  }
-  write(state, frame, path)
-}
+// Columns and rows the window moves over the art for one press.
+const PAN = { x: 4, y: 2 }
 
 function focus(state: State, field: number) {
   state.focus = (field + FIELDS.length) % FIELDS.length
+  return true
+}
+
+function pan(state: State, x: number, y: number, far: boolean) {
+  const scale = far ? 5 : 1
+  state.panX += x * PAN.x * scale
+  state.panY += y * PAN.y * scale
   return true
 }
 
@@ -42,15 +25,21 @@ function focus(state: State, field: number) {
  */
 export function keys(state: State, key: Key, frame: Frame) {
   if (key.event === "release") return false
-  if (state.help) {
-    state.help = false
-    return true
-  }
   state.message = ""
   if (state.asking) {
     const path = state.asking
     state.asking = ""
     if (key.text === "y") write(state, frame, path)
+    return true
+  }
+  // A file dropped on the window arrives as its path, pasted.
+  if (key.name === "paste") {
+    const { error } = open(state, pathOf(key.text))
+    if (error) say(state, error, frame.time, true)
+    return true
+  }
+  if (matchesShortcut(key, "ctrl+k")) {
+    ask(state, "commands", "")
     return true
   }
 
@@ -73,30 +62,26 @@ export function keys(state: State, key: Key, frame: Frame) {
       return true
   }
   // A letter inside a paste is text, not a command.
-  if (key.name !== "char" || !key.alone) return false
+  if (key.name !== "char" || !key.alone || key.ctrl || key.alt) return false
+  if (key.text === "?") {
+    ask(state, "commands", "")
+    return true
+  }
 
-  const field = FIELDS.findIndex((candidate) => candidate.key === key.base)
-  if (field >= 0) {
-    // A terminal sends a capital as its own character, often without saying shift was down.
-    adjust(state, FIELDS[field].name, key.shift || key.text !== key.base ? -1 : 1)
-    return focus(state, field)
+  // A terminal sends a capital as its own character, often without saying shift was down.
+  const shifted = key.shift || key.text !== key.base
+  switch (key.base) {
+    case "h":
+      return pan(state, -1, 0, shifted)
+    case "l":
+      return pan(state, 1, 0, shifted)
+    case "k":
+      return pan(state, 0, -1, shifted)
+    case "j":
+      return pan(state, 0, 1, shifted)
   }
-  switch (key.text) {
-    case "f":
-      state.fitted = true
-      return true
-    case "y":
-      copy(state, frame)
-      return true
-    case "e":
-      save(state, frame)
-      return true
-    case "?":
-      state.help = true
-      return true
-    case "q":
-      state.done = true
-      return true
-  }
-  return false
+  const command = COMMANDS.find((candidate) => candidate.key === key.base)
+  if (!command) return false
+  command.run(state, frame, shifted ? -1 : 1)
+  return true
 }
