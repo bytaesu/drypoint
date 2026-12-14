@@ -10,6 +10,7 @@
     "lint": "oxlint",
     "check": "tui check",
     "build": "tui build -o dist/drypoint --define process.env.DRYPOINT_VERSION=\"$(git describe --tags --always --dirty)\"",
+    "parity": "node scripts/parity.ts",
     "ci": "oxfmt --check && oxlint && tui check && bun test"
   },
   "dependencies": {
