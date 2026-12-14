@@ -1,4 +1,5 @@
 import { rampCode } from "./ramp.ts"
+import { shrink } from "./shrink.ts"
 import { GLYPHS, GRID_COLUMNS, GRID_ROWS, GRID_SIZE, matchGlyph } from "./shape.ts"
 import { gammaOf, luminanceOf } from "./tone.ts"
 
@@ -33,15 +34,8 @@ const SHARPNESS = 2
 /**
  * A decoded picture: 4 bytes a pixel, red, green, blue and alpha, row by row from the top left.
  */
-export function prepare({
-  width,
-  height,
-  pixels,
-}: {
-  width: number
-  height: number
-  pixels: Uint8Array
-}) {
+export function prepare(bitmap: Parameters<typeof shrink>[0]) {
+  const { width, height, pixels } = shrink(bitmap)
   // Where a picture is see-through the paper shows, and the paper is dark or light.
   return {
     width,
