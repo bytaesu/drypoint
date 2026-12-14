@@ -34,11 +34,13 @@
     "build": "tui build -o dist/drypoint --define process.env.DRYPOINT_VERSION=\"$(git describe --tags --always --dirty)\"",
     "build:npm": "bun scripts/bundle.ts",
     "parity": "node scripts/parity.ts",
+    "bump": "bumpp",
     "ci": "oxfmt --check && oxlint && tui check && bun test"
   },
   "devDependencies": {
     "@types/bun": "^1.4.5",
     "@types/node": "^26.6.12",
+    "bumpp": "^12.3.0",
     "jpeg-js": "^0.4.4",
     "oxfmt": "^0.82.0",
     "oxlint": "^1.97.0",
