@@ -157,8 +157,8 @@ vite.config.ts.timestamp-*
 .nx/migrate-runs
 
 # drypoint
-/app
-*.ans
+/dist
+*.ansi
 
 # macOS (github/gitignore Global/macOS.gitignore)
 # General

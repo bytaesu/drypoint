@@ -1,0 +1,10 @@
+{
+  "categories": {
+    "correctness": "error"
+  },
+  "rules": {
+    "curly": "off",
+    "no-unused-vars": "error"
+  },
+  "ignorePatterns": ["convert/coverage.ts"]
+}
