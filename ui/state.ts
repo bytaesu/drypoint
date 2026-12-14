@@ -1,5 +1,13 @@
 import { basename, extname } from "node:path"
-import { convert, defaults, GLYPH_SETS, LIMITS, MODES, prepare } from "../convert/convert.ts"
+import {
+  convert,
+  defaults,
+  GLYPH_SETS,
+  invertFor,
+  LIMITS,
+  MODES,
+  prepare,
+} from "../convert/convert.ts"
 import { load } from "../decode/decode.ts"
 
 /**
@@ -35,6 +43,11 @@ export function createState(settings: typeof defaults) {
     // The width follows the window until it is set by hand.
     fitted: settings.width === defaults.width,
     focus: 1,
+    // Whether the terminal's background is light, once it has said, and whether the user has
+    // chosen the paper themselves: until then it follows the terminal and the picture.
+    light: false,
+    asked: false,
+    decided: settings.invert,
     // How far the window has moved over art larger than itself.
     panX: 0,
     panY: 0,
@@ -63,6 +76,13 @@ function cycle(choices: string[], current: string, direction: number) {
   return choices[(choices.indexOf(current) + direction + choices.length) % choices.length]
 }
 
+// Which paper the art is drawn for: what the user chose, or else what suits the terminal and
+// the picture.
+function paperOf(state: State) {
+  if (state.decided || !state.source) return state.settings.invert
+  return invertFor(state.source, state.light)
+}
+
 function apply(state: State, settings: typeof defaults) {
   state.settings = settings
   if (state.source) state.grid = convert(state.source, settings)
@@ -78,8 +98,27 @@ export function open(state: State, path: string) {
   state.source = prepare(bitmap)
   state.panX = 0
   state.panY = 0
-  apply(state, state.settings)
+  apply(state, {
+    ...state.settings,
+    invert: paperOf(state),
+  })
   return {}
+}
+
+/**
+ * Takes the terminal's background, `#rrggbb`, the first time it is known.
+ */
+export function adapt(state: State, background: string | null) {
+  if (state.asked || !background) return
+  state.asked = true
+  const red = Number.parseInt(background.slice(1, 3), 16)
+  const green = Number.parseInt(background.slice(3, 5), 16)
+  const blue = Number.parseInt(background.slice(5, 7), 16)
+  state.light = 0.299 * red + 0.587 * green + 0.114 * blue > 127
+  apply(state, {
+    ...state.settings,
+    invert: paperOf(state),
+  })
 }
 
 export function ask(state: State, prompt: string, draft: string) {
@@ -93,9 +132,11 @@ export function ask(state: State, prompt: string, draft: string) {
  */
 export function resetAll(state: State) {
   state.fitted = true
+  state.decided = false
   apply(state, {
     ...defaults,
     width: state.settings.width,
+    invert: paperOf(state),
   })
 }
 
@@ -127,6 +168,7 @@ export function adjust(
         color: !settings.color,
       })
     case "invert":
+      state.decided = true
       return apply(state, {
         ...settings,
         invert: !settings.invert,
@@ -179,9 +221,11 @@ export function reset(state: State, name: (typeof FIELDS)[number]["name"]) {
         color: defaults.color,
       })
     case "invert":
+      // Its default is whatever suits the terminal and the picture.
+      state.decided = false
       return apply(state, {
         ...settings,
-        invert: defaults.invert,
+        invert: paperOf(state),
       })
     case "width":
       // A width has no default of its own: it goes back to following the window.

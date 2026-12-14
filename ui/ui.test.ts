@@ -6,7 +6,7 @@ import { crc32, deflateSync } from "node:zlib"
 import { createTestApp } from "tui"
 import { defaults } from "../convert/convert.ts"
 import { keys } from "./keys.ts"
-import { createState, fit, open } from "./state.ts"
+import { adapt, createState, fit, open } from "./state.ts"
 import { view } from "./view.ts"
 
 const SIZE = 96
@@ -20,28 +20,44 @@ function chunk(type: string, data: Uint8Array) {
   return Buffer.concat([length, body, check])
 }
 
-/**
- * A white disc on black as a gray PNG, and the file it is kept in for the tests to open.
- */
-function disc() {
-  const rows = Buffer.alloc(SIZE * (SIZE + 1))
-  for (let y = 0; y < SIZE; y++) {
-    for (let x = 0; x < SIZE; x++) {
-      const inside = (x - SIZE / 2) ** 2 + (y - SIZE / 2) ** 2 < (SIZE / 3) ** 2
-      rows[y * (SIZE + 1) + 1 + x] = inside ? 255 : 0
-    }
-  }
-  const path = join(mkdtempSync(join(tmpdir(), "drypoint-")), "disc.png")
+function png(name: string, colorType: number, rows: Buffer) {
+  const path = join(mkdtempSync(join(tmpdir(), "drypoint-")), name)
   writeFileSync(
     path,
     Buffer.concat([
       Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-      chunk("IHDR", Buffer.from([0, 0, 0, SIZE, 0, 0, 0, SIZE, 8, 0, 0, 0, 0])),
+      chunk("IHDR", Buffer.from([0, 0, 0, SIZE, 0, 0, 0, SIZE, 8, colorType, 0, 0, 0])),
       chunk("IDAT", deflateSync(rows)),
       chunk("IEND", Buffer.alloc(0)),
     ]),
   )
   return path
+}
+
+function inDisc(x: number, y: number) {
+  return (x - SIZE / 2) ** 2 + (y - SIZE / 2) ** 2 < (SIZE / 3) ** 2
+}
+
+/**
+ * A white disc on black as a gray PNG, in a file for the tests to open.
+ */
+function disc() {
+  const rows = Buffer.alloc(SIZE * (SIZE + 1))
+  for (let y = 0; y < SIZE; y++) {
+    for (let x = 0; x < SIZE; x++) rows[y * (SIZE + 1) + 1 + x] = inDisc(x, y) ? 255 : 0
+  }
+  return png("disc.png", 0, rows)
+}
+
+/**
+ * A black disc with nothing around it, as a logo with a see-through background is.
+ */
+function logo() {
+  const rows = Buffer.alloc(SIZE * (SIZE * 4 + 1))
+  for (let y = 0; y < SIZE; y++) {
+    for (let x = 0; x < SIZE; x++) rows[y * (SIZE * 4 + 1) + 1 + x * 4 + 3] = inDisc(x, y) ? 255 : 0
+  }
+  return png("logo.png", 6, rows)
 }
 
 const picture = disc()
@@ -58,13 +74,15 @@ afterEach(() => {
   rmSync(folder, { recursive: true })
 })
 
-function start(columns: number, rows: number, path = picture) {
+function start(columns: number, rows: number, path = picture, background = "#101014") {
   const state = createState({ ...defaults })
   if (path) open(state, path)
   const app = createTestApp({
     columns,
     rows,
+    background,
     view: (frame) => {
+      adapt(state, frame.background)
       fit(state, frame.rect.columns, frame.rect.rows)
       view(state, frame)
     },
@@ -308,6 +326,31 @@ test("ui: a short window keeps the words and lets the mark go", () => {
   expect(shown).toContain("drypoint")
   expect(shown).toContain("Drop a picture here")
   expect(shown).not.toContain("@")
+})
+
+test("ui: on a light terminal the art is drawn for light paper, until i says otherwise", () => {
+  const { state, app } = start(80, 24, picture, "#fafafa")
+  expect(app.screen().at(-2)).toContain("i on")
+  // The disc is white: on light paper it is the black around it that takes the ink.
+  expect(String.fromCodePoint(state.grid.codes[0])).toBe("@")
+  app.press("i")
+  expect(state.settings.invert).toBe(false)
+  app.press("o")
+  app.type(picture)
+  app.press("enter")
+  expect(state.settings.invert).toBe(false)
+  app.press("r")
+  expect(state.settings.invert).toBe(true)
+})
+
+test("ui: a picture that would not show on the terminal is drawn for the other paper", () => {
+  const { state, app } = start(80, 24, logo())
+  expect(state.settings.invert).toBe(true)
+  expect(app.screen().join("")).toContain("@@@")
+  app.press("o")
+  app.type(picture)
+  app.press("enter")
+  expect(state.settings.invert).toBe(false)
 })
 
 test("ui: m goes through ascii, blocks and braille", () => {

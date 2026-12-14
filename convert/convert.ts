@@ -1,7 +1,7 @@
 import { rampCode } from "./ramp.ts"
 import { shrink } from "./shrink.ts"
 import { GLYPHS, GRID_COLUMNS, GRID_ROWS, GRID_SIZE, matchGlyph } from "./shape.ts"
-import { gammaOf, luminanceOf } from "./tone.ts"
+import { gammaOf, isLost, luminanceOf } from "./tone.ts"
 
 export const MODES = ["ascii", "blocks", "braille"]
 export const GLYPH_SETS = ["standard", "full"]
@@ -44,13 +44,26 @@ const SHARPNESS = 2
 export function prepare(bitmap: Parameters<typeof shrink>[0]) {
   const { width, height, pixels } = shrink(bitmap)
   // Where a picture is see-through the paper shows, and the paper is dark or light.
+  const onDark = luminanceOf(pixels, width * height, 0)
+  const onLight = luminanceOf(pixels, width * height, 255)
   return {
     width,
     height,
     pixels,
-    onDark: luminanceOf(pixels, width * height, 0),
-    onLight: luminanceOf(pixels, width * height, 255),
+    onDark,
+    onLight,
+    lostOnDark: isLost(pixels, onDark, 0),
+    lostOnLight: isLost(pixels, onLight, 255),
   }
+}
+
+/**
+ * Whether to draw for light paper: for the terminal's own, unless the picture would not show on
+ * it and would on the other.
+ */
+export function invertFor({ lostOnDark, lostOnLight }: ReturnType<typeof prepare>, light: boolean) {
+  if (light) return !(lostOnLight && !lostOnDark)
+  return lostOnDark && !lostOnLight
 }
 
 /**

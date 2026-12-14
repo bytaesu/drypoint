@@ -1,3 +1,6 @@
+// How little of the way from the paper to its opposite still counts as nothing to see.
+const LOST = 0.1
+
 function percentile(histogram: Uint32Array, count: number) {
   let seen = 0
   for (let level = 0; level < 256; level++) {
@@ -36,6 +39,21 @@ export function luminanceOf(pixels: Uint8Array, count: number, paper: number) {
     luminance[pixel] = Math.min(1, Math.max(0, (luminance[pixel] - from) / range))
   }
   return luminance
+}
+
+/**
+ * Whether a picture with see-through parts has nothing in it that stands out from the paper:
+ * a black logo on a dark terminal, a white one on a light one.
+ */
+export function isLost(pixels: Uint8Array, luminance: Float32Array, paper: number) {
+  let apart = 0
+  let visible = 0
+  for (let pixel = 0; pixel < luminance.length; pixel++) {
+    if (pixels[pixel * 4 + 3] === 0) continue
+    apart += Math.abs(luminance[pixel] - paper / 255)
+    visible++
+  }
+  return visible > 0 && visible < luminance.length && apart / visible < LOST
 }
 
 /**

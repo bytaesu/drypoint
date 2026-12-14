@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test"
-import { gammaOf, luminanceOf } from "./tone.ts"
+import { gammaOf, isLost, luminanceOf } from "./tone.ts"
 
 test.each([
   { tone: 0, want: 1 },
@@ -33,4 +33,20 @@ test("luminanceOf: a logo of one color stands out from the paper around it", () 
   const pixels = new Uint8Array([0, 0, 0, 0, 200, 200, 200, 255, 200, 200, 200, 255])
   expect(Array.from(luminanceOf(pixels, 3, 0))).toEqual([0, 1, 1])
   expect(Array.from(luminanceOf(pixels, 3, 255))).toEqual([1, 0, 0])
+})
+
+test("isLost: a logo as dark as the paper is lost on it, and found on the other", () => {
+  const pixels = new Uint8Array([0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255])
+  expect({
+    onDark: isLost(pixels, luminanceOf(pixels, 3, 0), 0),
+    onLight: isLost(pixels, luminanceOf(pixels, 3, 255), 255),
+  }).toEqual({
+    onDark: true,
+    onLight: false,
+  })
+})
+
+test("isLost: a picture with nothing see-through is never lost, however dark", () => {
+  const pixels = new Uint8Array([0, 0, 0, 255, 0, 0, 0, 255])
+  expect(isLost(pixels, luminanceOf(pixels, 2, 0), 0)).toBe(false)
 })

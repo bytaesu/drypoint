@@ -4,7 +4,7 @@ import { parse } from "./cli/args.ts"
 import { print } from "./cli/print.ts"
 import { USAGE } from "./cli/usage.ts"
 import { keys } from "./ui/keys.ts"
-import { createState, fit, open } from "./ui/state.ts"
+import { adapt, createState, fit, open } from "./ui/state.ts"
 import { view } from "./ui/view.ts"
 import { VERSION } from "./version.ts"
 
@@ -45,6 +45,7 @@ async function main() {
   }
   const app = runApp({
     view: (frame) => {
+      adapt(state, frame.background)
       fit(state, frame.rect.columns, frame.rect.rows)
       view(state, frame)
     },
