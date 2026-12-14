@@ -54,7 +54,9 @@ function numberIn(name: string, text: string, { min, max }: { min: number; max: 
 
 function oneOf(name: string, text: string, choices: string[]) {
   if (!choices.includes(text))
-    return { error: `--${name} is ${choices.join(" or ")}, not "${text}"` }
+    return {
+      error: `--${name} is ${choices.slice(0, -1).join(", ")} or ${choices.at(-1)}, not "${text}"`,
+    }
   return { value: text }
 }
 

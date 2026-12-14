@@ -7,7 +7,7 @@ export const USAGE = `drypoint turns a picture into character art.
 
 Options
   -w, --width <cells>     width of the art, 8 to 400 (64)
-      --mode <mode>       ascii or blocks (ascii)
+      --mode <mode>       ascii, blocks or braille (ascii)
       --tone <amount>     -50 darker to 50 brighter, as --tone=-20 (0)
       --detail <amount>   0 brightness only to 100 shape only (80)
       --glyphs <set>      standard or full (standard)

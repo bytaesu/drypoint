@@ -67,8 +67,8 @@ test.each([
   { name: "width not a number", args: ["-w", "wide"], want: 'not "wide"' },
   {
     name: "unknown mode",
-    args: ["--mode", "braille"],
-    want: '--mode is ascii or blocks, not "braille"',
+    args: ["--mode", "edges"],
+    want: '--mode is ascii, blocks or braille, not "edges"',
   },
   {
     name: "two pictures",

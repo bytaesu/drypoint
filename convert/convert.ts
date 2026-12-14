@@ -3,7 +3,7 @@ import { shrink } from "./shrink.ts"
 import { GLYPHS, GRID_COLUMNS, GRID_ROWS, GRID_SIZE, matchGlyph } from "./shape.ts"
 import { gammaOf, luminanceOf } from "./tone.ts"
 
-export const MODES = ["ascii", "blocks"]
+export const MODES = ["ascii", "blocks", "braille"]
 export const GLYPH_SETS = ["standard", "full"]
 
 export const LIMITS = {
@@ -26,6 +26,13 @@ export const defaults = {
 const SPACE = 0x20
 const UPPER_HALF = 0x2580
 const LOWER_HALF = 0x2584
+const BRAILLE = 0x2800
+const DOT_COLUMNS = 2
+const DOT_ROWS = 4
+// The bit of each dot of a braille cell, left to right and top to bottom.
+const DOT_BITS = [0x01, 0x08, 0x02, 0x10, 0x04, 0x20, 0x40, 0x80]
+// The order in which the dots of a four by four patch light up as it brightens.
+const ORDER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
 // A terminal cell is about twice as tall as it is wide.
 const CELL_ASPECT = 2
 // How far each region is pushed from the cell's brightest, so an edge inside the cell stands out.
@@ -115,9 +122,45 @@ function gather(
 }
 
 /**
+ * The picture in braille: every cell is two dots across and four down, each lit or not. A gray
+ * becomes a steady pattern of lit dots, so tone survives without a ramp of characters.
+ */
+function dots(source: ReturnType<typeof prepare>, settings: typeof defaults) {
+  const { width, height, onDark, onLight } = source
+  const { width: columns, tone, invert } = settings
+  const rows = Math.max(1, Math.round((columns * height) / width / CELL_ASPECT))
+  const codes = new Uint32Array(columns * rows)
+  const foreground = new Int32Array(columns * rows)
+  const background = new Int32Array(columns * rows).fill(-1)
+  const gamma = gammaOf(tone)
+  const stepX = width / columns / DOT_COLUMNS
+  const stepY = height / rows / DOT_ROWS
+  const luminance = invert ? onLight : onDark
+  const sums = new Float64Array(SUMS)
+
+  for (let cell = 0; cell < columns * rows; cell++) {
+    const cellX = (cell % columns) * DOT_COLUMNS
+    const cellY = Math.floor(cell / columns) * DOT_ROWS
+    sums.fill(0)
+    let lit = 0
+    for (let dot = 0; dot < DOT_BITS.length; dot++) {
+      const x = cellX + (dot % DOT_COLUMNS)
+      const y = cellY + Math.floor(dot / DOT_COLUMNS)
+      const level = gather(source, luminance, x * stepX, y * stepY, stepX, stepY, sums, 0)
+      const value = (invert ? 1 - level : level) ** gamma
+      if (value > (ORDER[(y % 4) * 4 + (x % 4)] + 0.5) / ORDER.length) lit |= DOT_BITS[dot]
+    }
+    codes[cell] = lit === 0 ? SPACE : BRAILLE + lit
+    foreground[cell] = colorOf(sums, 0, 0)
+  }
+  return { columns, rows, codes, foreground, background }
+}
+
+/**
  * The picture as a grid of cells: a code point and two `0xrrggbb` colors each, -1 for none.
  */
 export function convert(source: ReturnType<typeof prepare>, settings: typeof defaults) {
+  if (settings.mode === "braille") return dots(source, settings)
   const { width, height, onDark, onLight } = source
   const { mode, width: columns, tone, detail, glyphs, invert } = settings
   const rows = Math.max(1, Math.round((columns * height) / width / CELL_ASPECT))

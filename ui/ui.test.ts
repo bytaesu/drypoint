@@ -309,3 +309,13 @@ test("ui: a short window keeps the words and lets the mark go", () => {
   expect(shown).toContain("Drop a picture here")
   expect(shown).not.toContain("@")
 })
+
+test("ui: m goes through ascii, blocks and braille", () => {
+  const { state, app } = start(80, 24)
+  app.press("m")
+  app.press("m")
+  expect(state.settings.mode).toBe("braille")
+  expect(app.screen().join("")).toContain("⣿")
+  app.press("m")
+  expect(state.settings.mode).toBe("ascii")
+})

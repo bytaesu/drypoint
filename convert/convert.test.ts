@@ -119,3 +119,49 @@ test("convert: blocks leave a see-through half to the terminal", () => {
   expect(String.fromCodePoint(codes[middle])).toBe("▀")
   expect([foreground[middle], background[middle]]).toEqual([0xc80000, 0xc80000])
 })
+
+test("convert: braille lights the dots where the picture is light", () => {
+  // Two pixels by four, one for each dot of a single cell: only the top left and the bottom
+  // right are lit.
+  const pixels = new Uint8Array(2 * 4 * 4)
+  for (let pixel = 0; pixel < 8; pixel++) pixels[pixel * 4 + 3] = 255
+  pixels.set([255, 255, 255], 0)
+  pixels.set([255, 255, 255], 7 * 4)
+  const source = prepare({
+    width: 2,
+    height: 4,
+    pixels,
+  })
+  const { codes } = convert(source, {
+    ...defaults,
+    mode: "braille",
+    width: 1,
+  })
+  expect(codes[0].toString(16)).toBe("2881")
+})
+
+test("convert: braille keeps a gray as a share of its dots, and black as nothing", () => {
+  const gray = (level: number) => {
+    const pixels = new Uint8Array(16 * 16 * 4).fill(level)
+    for (let pixel = 0; pixel < 256; pixel++) pixels[pixel * 4 + 3] = 255
+    // One white and one black pixel, so the range is the whole one.
+    pixels.set([255, 255, 255], 0)
+    pixels.set([0, 0, 0], 4)
+    const { codes } = convert(
+      prepare({
+        width: 16,
+        height: 16,
+        pixels,
+      }),
+      {
+        ...defaults,
+        mode: "braille",
+        width: 8,
+      },
+    )
+    return Array.from(codes.slice(8), (code) =>
+      code === 0x20 ? 0 : (code - 0x2800).toString(2).replaceAll("0", "").length,
+    ).reduce((total, lit) => total + lit, 0)
+  }
+  expect([gray(0), gray(128), gray(255)]).toEqual([0, 96, 192])
+})
