@@ -1,7 +1,28 @@
 {
   "name": "drypoint",
-  "private": true,
+  "version": "0.0.0",
+  "description": "Pictures as character art, in the terminal.",
+  "keywords": [
+    "ascii-art",
+    "braille",
+    "cli",
+    "image",
+    "terminal",
+    "tui"
+  ],
+  "homepage": "https://github.com/bytaesu/drypoint#readme",
+  "bugs": "https://github.com/bytaesu/drypoint/issues",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bytaesu/drypoint.git"
+  },
+  "bin": {
+    "drypoint": "dist/drypoint.mjs"
+  },
+  "files": [
+    "dist/drypoint.mjs"
+  ],
   "type": "module",
   "scripts": {
     "dev": "node app.ts",
@@ -11,19 +32,18 @@
     "lint": "oxlint",
     "check": "tui check",
     "build": "tui build -o dist/drypoint --define process.env.DRYPOINT_VERSION=\"$(git describe --tags --always --dirty)\"",
+    "build:npm": "bun scripts/bundle.ts",
     "parity": "node scripts/parity.ts",
     "ci": "oxfmt --check && oxlint && tui check && bun test"
-  },
-  "dependencies": {
-    "jpeg-js": "^0.4.4",
-    "tui": "^0.5.0"
   },
   "devDependencies": {
     "@types/bun": "^1.4.5",
     "@types/node": "^26.6.12",
+    "jpeg-js": "^0.4.4",
     "oxfmt": "^0.82.0",
     "oxlint": "^1.97.0",
     "scriptc": "0.5.2",
+    "tui": "^0.5.0",
     "typescript": "^7.0.2"
   },
   "engines": {

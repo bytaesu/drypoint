@@ -4,16 +4,14 @@
   "workspaces": {
     "": {
       "name": "drypoint",
-      "dependencies": {
-        "jpeg-js": "^0.4.4",
-        "tui": "^0.5.0",
-      },
       "devDependencies": {
         "@types/bun": "^1.4.5",
         "@types/node": "^26.6.12",
+        "jpeg-js": "^0.4.4",
         "oxfmt": "^0.82.0",
         "oxlint": "^1.97.0",
         "scriptc": "0.5.2",
+        "tui": "^0.5.0",
         "typescript": "^7.0.2",
       },
     },
