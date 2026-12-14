@@ -3,8 +3,11 @@
 Pictures as character art, in the terminal.
 
 ```sh
-bun install && bun run build
-./dist/drypoint photo.jpg
+# Install the package
+npm install -g drypoint
+
+# Open it
+drypoint
 ```
 
 Every setting has a letter. Press it to change it, with shift to go back. `?` lists the rest.
@@ -20,6 +23,8 @@ A cell becomes the character whose ink sits where its light does. Glyph shapes a
 real terminal fonts, not assumed. `blocks` uses half blocks in color; `braille` uses dots.
 
 PNG and JPEG. Node 26.
+
+From source, `bun install && bun run build` makes a native binary at `dist/drypoint`.
 
 ## Notes
 
